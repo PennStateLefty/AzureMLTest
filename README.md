@@ -103,34 +103,50 @@ The platform merges all three to ensure every workload is both portable (abstrac
 flowchart TD
 
 subgraph Dev["🧑‍💻 Developer / Data Scientist"]
-  A1["Writes job or pipeline in Python/YAML"]
-  A2["Specifies: compute instance_type (optional) resources"]
+  A1["Define job or deployment"]
+  A2["Specify compute + instance_type + (resources)"]
   A1 --> A2
 end
 
 subgraph AML["☁️ Azure ML Control Plane"]
-  B1["Lookup Compute target (AmlCompute / AKS)"]
-  B2["Retrieve InstanceType CRD or VM SKU profile"]
-  B3["Validate job resource config"]
-  B4["Resolve effective spec:<br>nodeSelector + requests + limits + tolerations"]
-  AMLPolicy["Admin policies / RBAC / Quotas"]
-  B1 --> B2 --> B3 --> B4
+  B1["Resolve compute target"]
+  B2["Retrieve InstanceType / VM profile"]
+  B3["Validate resource compatibility"]
+  B4["Build workload manifest"]
+  AMLPolicy["Admin policies / Quotas / RBAC"]
   AMLPolicy -. influences .-> B3
 end
 
-subgraph K8s["⚙️ Kubernetes Cluster"]
-  C1["AzureML Operator receives job"]
-  C2["Scheduler applies nodeSelector + tolerations"]
-  C3["Pod created with effective requests/limits"]
-  C4["Container executes training/inference workload"]
+subgraph Runtime["⚙️ Compute Runtime"]
+  C1["Operator receives manifest"]
+  C2["Scheduler applies nodeSelector & tolerations"]
+  C3["Pod(s) launched with effective requests/limits"]
+  C4["Workload executes (train / score / serve)"]
   C1 --> C2 --> C3 --> C4
 end
 
-Dev --> AML --> K8s
+Dev --> AML --> Runtime
 
-style Dev fill:#DDF,stroke:#336,stroke-width:1px
-style AML fill:#E8FFE8,stroke:#363,stroke-width:1px
-style K8s fill:#FFF3DD,stroke:#663,stroke-width:1px
+%% Annotations (must use this syntax for flowcharts)
+AML:::annotated
+Runtime:::annotated
+
+classDef annotated fill:#fff,stroke:#000,stroke-width:1px;
+
+%% Use callouts instead of note blocks
+%% Mermaid flowcharts don't support 'note right of' syntax natively
+%% So we simulate with extra nodes and dotted links
+Note1["Validation timing varies by workload type"]
+Note2["Enforcement occurs at K8s / VM level"]
+
+Note1 -.-> AML
+Note2 -.-> Runtime
+
+style Dev fill:#DDF,stroke:#336
+style AML fill:#E8FFE8,stroke:#363
+style Runtime fill:#FFF3DD,stroke:#663
+style Note1 fill:#FFFFEE,stroke:#999,stroke-dasharray: 3 3
+style Note2 fill:#FFFFEE,stroke:#999,stroke-dasharray: 3 3
 ```
 
 ## Project Assets & Usage
