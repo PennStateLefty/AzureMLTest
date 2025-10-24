@@ -37,10 +37,11 @@ For AKS, Instance Types are implemented as CRDs (InstanceType) that specify node
 
 ### 2. Training vs. Inference Behavior
 
-Context	What Determines Pod Resources	Notes
-Training / Batch Jobs on AKS	The Instance Type CRD	Job-level requests/limits in code are ignored. The Instance Type fully defines the pod spec.
-Inference Deployments (Online/Batch)	The deployment’s resources block, validated against the Instance Type	AML enforces that the job’s requests ≤ Instance Type limits before deploying.
-Managed AmlCompute	The VM SKU of the cluster	instance_type not used; all nodes share the same shape.
+| Context | What Determines Pod Resources | Notes |
+|---------|-------------------------------|-------|
+| Training / Batch Jobs on AKS | The Instance Type CRD | Job-level requests/limits in code are ignored. The Instance Type fully defines the pod spec. |
+| Inference Deployments (Online/Batch) | The deployment's resources block, validated against the Instance Type | AML enforces that the job's requests ≤ Instance Type limits before deploying. |
+| Managed AmlCompute | The VM SKU of the cluster | instance_type not used; all nodes share the same shape. |
 
 ### 3. Resource Resolution Flow
   1. User selects compute (target cluster).
@@ -58,7 +59,7 @@ and resources as the experiment-level intent inside that boundary.
 |---|---|
 | Compute Target | Cluster / Fleet |
 | Instance Type | Node Pool or Runner Label |
-| Job | Build or Batch Task |
+| Job | Pipeline step or Batch Task |
 | Job Resources | Container Spec |
 | Model Registry | Artifact Repository |
 | Endpoint Deployment | Release Deployment |
