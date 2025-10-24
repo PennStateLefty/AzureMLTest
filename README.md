@@ -1,23 +1,31 @@
-# Azure Machine Learning Compute & Resource Abstractions
+# Azure Machine Learning with AKS NVIDIA Nodes Testing
+
+## Contents
+- [Azure Machine Learning Compute & Resource Abstractions](#azure-machine-learning-compute--resource-abstractions)
+- [Project Assets & Usage](#project-assets--usage)
+
+
+## Azure Machine Learning Compute & Resource Abstractions
 
 This document summarizes key concepts and mental models explored while learning how Azure Machine Learning (Azure ML) schedules and executes workloads across different compute targets—particularly Kubernetes (AKS).
 
-## 🧭 Overview
+### 🧭 Overview
 
 Azure Machine Learning introduces a hierarchy of compute abstractions that separate where a job runs (compute target) from how resources are allocated (instance type and job resources). Understanding this hierarchy helps reconcile developer expectations (e.g., requests and limits) with Azure ML’s orchestration model.
 
-## ⚙️ Core Abstractions
+### ⚙️ Core Abstractions
 
-Layer	Purpose	Analogy
-Compute	Defines where jobs can execute (AmlCompute, AKS, Compute Instance, etc.)	“Cluster” or “Fleet”
-Instance Type	Defines what kind of node and resources are available (CPU/GPU class, limits, tolerations, selectors)	“Runner label” or “hardware class”
-Job Resources	Defines how much of those resources a specific job requests or limits itself to	“Container-level resources” or “build spec”
+| Layer | Purpose | Analogy |
+|-------|---------|---------|
+| Compute | Defines where jobs can execute (AmlCompute, AKS, Compute Instance, etc.) | "Cluster" or "Fleet" |
+| Instance Type | Defines what kind of node and resources are available (CPU/GPU class, limits, tolerations, selectors) | "Runner label" or "hardware class" |
+| Job Resources | Defines how much of those resources a specific job requests or limits itself to | "Container-level resources" or "build spec" |
 
 The three work together as:
 
 Compute (cluster) → InstanceType (node policy) → Job.resources (job intent)
 
-## 🧩 Key Mental Models
+### 🧩 Key Mental Models
 
 1. Compute vs. Instance Type
   - Compute = the fleet identity.
@@ -27,14 +35,14 @@ Compute (cluster) → InstanceType (node policy) → Job.resources (job intent)
 
 For AKS, Instance Types are implemented as CRDs (InstanceType) that specify node selectors, requests, limits, and tolerations.
 
-## 2. Training vs. Inference Behavior
+### 2. Training vs. Inference Behavior
 
 Context	What Determines Pod Resources	Notes
 Training / Batch Jobs on AKS	The Instance Type CRD	Job-level requests/limits in code are ignored. The Instance Type fully defines the pod spec.
 Inference Deployments (Online/Batch)	The deployment’s resources block, validated against the Instance Type	AML enforces that the job’s requests ≤ Instance Type limits before deploying.
 Managed AmlCompute	The VM SKU of the cluster	instance_type not used; all nodes share the same shape.
 
-## 3. Resource Resolution Flow
+### 3. Resource Resolution Flow
   1. User selects compute (target cluster).
   2. User specifies instance_type (Instance Type CRD name).
   3. Azure ML merges any provided resources overrides (if applicable).
@@ -44,7 +52,7 @@ Managed AmlCompute	The VM SKU of the cluster	instance_type not used; all nodes s
 Think of Instance Type as the default + policy boundary,
 and resources as the experiment-level intent inside that boundary.
 
-## 4. Analogy to Distributed Systems
+### 4. Analogy to Distributed Systems
 
 | Azure ML Concept | Distributed Systems Equivalent |
 |---|---|
@@ -56,7 +64,7 @@ and resources as the experiment-level intent inside that boundary.
 | Endpoint Deployment | Release Deployment |
 
 
-## 5. Governance vs. Flexibility
+### 5. Governance vs. Flexibility
 
 | Goal | Who Defines | Example |
 |------|-------------|---------|
@@ -65,7 +73,7 @@ and resources as the experiment-level intent inside that boundary.
 
 Admins can lean the platform toward governance by limiting who can create or modify Instance Types, ensuring that developers simply pick from approved profiles.
 
-## 🧠 Summary of Working Model
+### 🧠 Summary of Working Model
 1.	Compute = “Where it runs.”
 2.	Instance Type = “Default hardware profile + policy.”
 3.	Resources = “Optional per-job overrides (mostly for inference).”
@@ -80,7 +88,7 @@ For **inference deployments**, overrides are validated and applied if within the
 - Predictability for ops: Instance Types serve as quotas, ensuring workloads stay within schedulable and cost-controlled bounds.
 - Flexibility where it matters: Inference deployments can still tune container-level requests/limits while staying inside those bounds.
 
-## 🧾 Takeaway Mental Model
+### 🧾 Takeaway Mental Model
 
 Azure ML = an orchestrator of compute contracts.
 - Compute provides the execution boundary.
@@ -89,7 +97,43 @@ Azure ML = an orchestrator of compute contracts.
 
 The platform merges all three to ensure every workload is both portable (abstracted from raw infra) and governed (enforced by policy).
 
-## 📦 Project Assets & Usage
+### 🧭 Appendix: Resource Resolution Flow
+
+```mermaid
+flowchart TD
+
+subgraph Dev["🧑‍💻 Developer / Data Scientist"]
+  A1["Writes job or pipeline in Python/YAML"]
+  A2["Specifies: compute instance_type (optional) resources"]
+  A1 --> A2
+end
+
+subgraph AML["☁️ Azure ML Control Plane"]
+  B1["Lookup Compute target (AmlCompute / AKS)"]
+  B2["Retrieve InstanceType CRD or VM SKU profile"]
+  B3["Validate job resource config"]
+  B4["Resolve effective spec:<br>nodeSelector + requests + limits + tolerations"]
+  AMLPolicy["Admin policies / RBAC / Quotas"]
+  B1 --> B2 --> B3 --> B4
+  AMLPolicy -. influences .-> B3
+end
+
+subgraph K8s["⚙️ Kubernetes Cluster"]
+  C1["AzureML Operator receives job"]
+  C2["Scheduler applies nodeSelector + tolerations"]
+  C3["Pod created with effective requests/limits"]
+  C4["Container executes training/inference workload"]
+  C1 --> C2 --> C3 --> C4
+end
+
+Dev --> AML --> K8s
+
+style Dev fill:#DDF,stroke:#336,stroke-width:1px
+style AML fill:#E8FFE8,stroke:#363,stroke-width:1px
+style K8s fill:#FFF3DD,stroke:#663,stroke-width:1px
+```
+
+## Project Assets & Usage
 
 This repository contains example configurations and scripts for deploying and testing Azure ML workloads on Kubernetes.
 
@@ -155,11 +199,6 @@ This repository contains example configurations and scripts for deploying and te
      cp .env.sample .env
      ```
    - Edit `.env` with your Azure credentials and configuration (see `.env.sample` for required variables)
-
-5. **Deactivate the virtual environment** (when done):
-   ```bash
-   deactivate
-   ```
 
 ### Quick Start
 
