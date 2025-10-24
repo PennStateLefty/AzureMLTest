@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: time-logger
+    namespace: default
+    labels:
+        app: time-logger
+spec:
+    replicas: 1
+    selector:
+        matchLabels:
+            app: time-logger
+    template:
+        metadata:
+            labels:
+                app: time-logger
+        spec:
+            containers:
+            - name: time-logger
+              image: busybox:latest
+              command: ["/bin/sh"]
+              args: ["-c", "while true; do date; sleep 5; done"]
+              resources:
+                requests:
+                  memory: "64Mi"
+                  cpu: "250m"
+                limits:
+                  memory: "128Mi"
+                  cpu: "500m"

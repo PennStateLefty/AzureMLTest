@@ -1,0 +1,20 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandJob.schema.json
+
+# enter path to your script files
+code: .
+# use scripts in Python, R, Java, Julia, C#. Here we have shown python
+command: bash -lc "python -c 'print(\"hello from AKS\")'; nvidia-smi || true"
+# invoke completions (Ctrl+Space, Cmd+Space) to see the list of environments available
+environment:
+  image: mcr.microsoft.com/azureml/openmpi4.1.0-cuda11.8-cudnn8-ubuntu22.04:latest
+resources:
+    instance_type: nvidiagpuinstancetype
+
+# You can either setup, create, and manage compute infrastructure for running a job, or use serverless compute and offload compute lifecycle management to Azure Machine Learning.
+# To use serverless compute (preview), delete the compute line below. We will default a single instance of a CPU virtual machine size based on quota, performance, cost, and disk size.
+# Alternatively, to specify the number of instances and instance type (VM size) for the job, add a resources section. For more details refer to this documentation: https://aka.ms/azuremlserverlesstraining.
+
+# invoke completions (Ctrl+Space, Cmd+Space) to see the list of computes available. 
+compute: azureml:k8s-compute
+
+experiment_name: aks-gpu-smoke

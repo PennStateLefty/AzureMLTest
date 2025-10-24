@@ -1,0 +1,14 @@
+daemonsets:
+  tolerations:
+    - key: "ml.azure.com/amlarc"
+      operator: "Equal"
+      value: "true"
+      effect: "NoSchedule"
+node-feature-discovery:
+  worker:
+    enabled: true
+    tolerations:
+      - key: "ml.azure.com/amlarc"
+        operator: "Equal"
+        value: "true"
+        effect: "NoSchedule"

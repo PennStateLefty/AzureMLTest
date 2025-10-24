@@ -1,0 +1,15 @@
+apiVersion: amlarc.azureml.com/v1alpha1
+kind: InstanceType
+metadata:
+  name: nvidiagpuinstancetype
+spec:
+  nodeSelector:
+    gpu-type: nvidia
+  resources:
+    limits:
+      cpu: "1200m"
+      memory: "18Gi"
+      nvidia.com/gpu: 1
+    requests:
+      cpu: "100m"
+      memory: "1500Mi"
